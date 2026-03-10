@@ -1,0 +1,1882 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width,initial-scale=1.0">
+	<title>Wine Quality · Interactive ML Analysis</title>
+	<link
+		href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=IBM+Plex+Mono:wght@300;400;600&family=Syne:wght@400;600;700&display=swap"
+		rel="stylesheet">
+	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+	<style>
+		:root {
+			--bg: #f5f1ea;
+			--bg2: #ede8df;
+			--ink: #0e1117;
+			--paper: #f9f6f0;
+			--rust: #b83232;
+			--teal: #0a6e72;
+			--amber: #a07800;
+			--plum: #5c2d91;
+			--rust-t: rgba(184, 50, 50, .12);
+			--teal-t: rgba(10, 110, 114, .12);
+			--amber-t: rgba(160, 120, 0, .12);
+			--mono: 'IBM Plex Mono', monospace;
+			--serif: 'Playfair Display', serif;
+			--sans: 'Syne', sans-serif;
+			--r: 10px;
+			--sh: 0 2px 16px rgba(14, 17, 23, .09)
+		}
+
+		*,
+		*::before,
+		*::after {
+			box-sizing: border-box;
+			margin: 0;
+			padding: 0
+		}
+
+		html {
+			scroll-behavior: smooth
+		}
+
+		body {
+			background: var(--bg);
+			color: var(--ink);
+			font-family: var(--sans);
+			line-height: 1.65;
+			overflow-x: hidden
+		}
+
+		::-webkit-scrollbar {
+			width: 5px
+		}
+
+		::-webkit-scrollbar-track {
+			background: var(--bg)
+		}
+
+		::-webkit-scrollbar-thumb {
+			background: var(--rust);
+			border-radius: 3px
+		}
+
+		/* NAV */
+		nav {
+			position: fixed;
+			top: 0;
+			left: 0;
+			right: 0;
+			z-index: 200;
+			background: rgba(245, 241, 234, .93);
+			backdrop-filter: blur(18px);
+			border-bottom: 2px solid var(--ink);
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			padding: 0 2rem;
+			height: 50px
+		}
+
+		.nav-b {
+			font-family: var(--mono);
+			font-size: .7rem;
+			font-weight: 600;
+			letter-spacing: .15em;
+			text-transform: uppercase;
+			color: var(--rust)
+		}
+
+		.nav-l {
+			display: flex;
+			gap: .1rem
+		}
+
+		.nav-l a {
+			font-family: var(--mono);
+			font-size: .65rem;
+			padding: .28rem .65rem;
+			color: #6b7280;
+			text-decoration: none;
+			border-radius: 3px;
+			letter-spacing: .05em;
+			text-transform: uppercase;
+			transition: .18s
+		}
+
+		.nav-l a:hover,
+		.nav-l a.on {
+			background: var(--ink);
+			color: var(--paper)
+		}
+
+		/* HERO */
+		#hero {
+			min-height: 100vh;
+			background: var(--ink);
+			color: var(--paper);
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			padding: 5rem 2rem 3rem;
+			position: relative;
+			overflow: hidden
+		}
+
+		.h-grid {
+			position: absolute;
+			inset: 0;
+			background: repeating-linear-gradient(0deg, transparent, transparent 47px, rgba(255, 255, 255, .03) 47px, rgba(255, 255, 255, .03) 48px), repeating-linear-gradient(90deg, transparent, transparent 47px, rgba(255, 255, 255, .03) 47px, rgba(255, 255, 255, .03) 48px)
+		}
+
+		.h-tag {
+			font-family: var(--mono);
+			font-size: .68rem;
+			letter-spacing: .2em;
+			text-transform: uppercase;
+			color: var(--amber);
+			border: 1px solid rgba(160, 120, 0, .35);
+			padding: .32rem 1rem;
+			border-radius: 2px;
+			margin-bottom: 2.2rem;
+			animation: fu .7s ease both
+		}
+
+		h1.h-ttl {
+			font-family: var(--serif);
+			font-size: clamp(3rem, 7vw, 6rem);
+			text-align: center;
+			line-height: 1.0;
+			max-width: 950px;
+			animation: fu .7s .1s ease both
+		}
+
+		h1.h-ttl em {
+			color: var(--rust);
+			font-style: italic
+		}
+
+		.h-sub {
+			font-size: .97rem;
+			color: rgba(249, 246, 240, .55);
+			text-align: center;
+			max-width: 520px;
+			margin-top: 1.4rem;
+			animation: fu .7s .2s ease both
+		}
+
+		.h-kpi {
+			display: grid;
+			grid-template-columns: repeat(4, 1fr);
+			gap: 1.2rem;
+			margin-top: 3.5rem;
+			max-width: 720px;
+			width: 100%;
+			animation: fu .7s .3s ease both
+		}
+
+		.kpi {
+			border: 1px solid rgba(249, 246, 240, .1);
+			padding: 1.1rem;
+			text-align: center;
+			border-radius: var(--r);
+			background: rgba(249, 246, 240, .04)
+		}
+
+		.kn {
+			font-family: var(--mono);
+			font-size: 1.7rem;
+			font-weight: 600;
+			color: var(--rust);
+			display: block;
+			line-height: 1
+		}
+
+		.kl {
+			font-family: var(--mono);
+			font-size: .58rem;
+			letter-spacing: .1em;
+			text-transform: uppercase;
+			color: rgba(249, 246, 240, .35);
+			margin-top: .35rem
+		}
+
+		.h-scroll {
+			margin-top: 3rem;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			gap: .4rem;
+			animation: fu .7s .5s ease both;
+			color: rgba(249, 246, 240, .25);
+			font-family: var(--mono);
+			font-size: .62rem;
+			letter-spacing: .1em
+		}
+
+		.htick {
+			width: 1px;
+			height: 44px;
+			background: linear-gradient(var(--rust), transparent);
+			animation: tk 2s ease-in-out infinite
+		}
+
+		@keyframes tk {
+
+			0%,
+			100% {
+				opacity: .3
+			}
+
+			50% {
+				opacity: 1
+			}
+		}
+
+		@keyframes fu {
+			from {
+				opacity: 0;
+				transform: translateY(16px)
+			}
+
+			to {
+				opacity: 1;
+				transform: translateY(0)
+			}
+		}
+
+		/* SECTIONS */
+		section {
+			padding: 4.5rem 0
+		}
+
+		.con {
+			max-width: 1140px;
+			margin: 0 auto;
+			padding: 0 1.75rem
+		}
+
+		.slb {
+			font-family: var(--mono);
+			font-size: .65rem;
+			letter-spacing: .2em;
+			text-transform: uppercase;
+			color: var(--rust);
+			display: flex;
+			align-items: center;
+			gap: .7rem;
+			margin-bottom: .7rem
+		}
+
+		.slb::before {
+			content: '';
+			width: 2rem;
+			height: 2px;
+			background: var(--rust)
+		}
+
+		h2.stt {
+			font-family: var(--serif);
+			font-size: clamp(1.8rem, 3.5vw, 2.75rem);
+			line-height: 1.1;
+			margin-bottom: .9rem
+		}
+
+		.sin {
+			color: #4a5568;
+			font-size: .92rem;
+			max-width: 600px;
+			margin-bottom: 2rem
+		}
+
+		/* CARDS */
+		.card {
+			background: var(--paper);
+			border: 1.5px solid rgba(14, 17, 23, .1);
+			border-radius: var(--r);
+			padding: 1.6rem;
+			box-shadow: var(--sh)
+		}
+
+		.ct {
+			font-family: var(--mono);
+			font-size: .65rem;
+			letter-spacing: .12em;
+			text-transform: uppercase;
+			color: #6b7280;
+			margin-bottom: 1rem;
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			flex-wrap: wrap;
+			gap: .4rem
+		}
+
+		.badge {
+			font-family: var(--mono);
+			font-size: .58rem;
+			padding: .12rem .5rem;
+			border-radius: 3px;
+			letter-spacing: .04em
+		}
+
+		.br {
+			background: var(--rust-t);
+			color: var(--rust);
+			border: 1px solid rgba(184, 50, 50, .2)
+		}
+
+		.bt {
+			background: var(--teal-t);
+			color: var(--teal);
+			border: 1px solid rgba(10, 110, 114, .2)
+		}
+
+		.ba {
+			background: var(--amber-t);
+			color: var(--amber);
+			border: 1px solid rgba(160, 120, 0, .2)
+		}
+
+		/* EQUATION BOXES */
+		.eq {
+			background: var(--ink);
+			color: var(--paper);
+			border-radius: var(--r);
+			padding: 1.3rem 1.7rem;
+			margin: 1.1rem 0;
+			border-left: 3px solid var(--rust);
+			overflow-x: auto
+		}
+
+		.eql {
+			font-family: var(--mono);
+			font-size: .6rem;
+			letter-spacing: .16em;
+			text-transform: uppercase;
+			color: var(--rust);
+			margin-bottom: .65rem
+		}
+
+		.eqr {
+			display: flex;
+			align-items: flex-start;
+			gap: 1rem;
+			flex-wrap: wrap;
+			margin-bottom: .5rem
+		}
+
+		.eqn {
+			font-family: var(--mono);
+			font-size: .65rem;
+			color: rgba(249, 246, 240, .35);
+			width: 85px;
+			flex-shrink: 0;
+			padding-top: .3rem
+		}
+
+		.katex {
+			font-size: .95rem !important
+		}
+
+		.katex-display {
+			margin: .2rem 0 !important;
+			text-align: left !important
+		}
+
+		/* SLIDERS */
+		.cr {
+			display: flex;
+			align-items: center;
+			gap: 1rem;
+			flex-wrap: wrap;
+			margin-bottom: 1rem
+		}
+
+		.cl {
+			font-family: var(--mono);
+			font-size: .7rem;
+			color: var(--ink);
+			min-width: 95px;
+			font-weight: 600
+		}
+
+		.sw {
+			display: flex;
+			align-items: center;
+			gap: .7rem;
+			flex: 1
+		}
+
+		input[type=range] {
+			-webkit-appearance: none;
+			appearance: none;
+			flex: 1;
+			height: 4px;
+			background: linear-gradient(90deg, var(--rust) var(--pct, 50%), rgba(14, 17, 23, .12) var(--pct, 50%));
+			border-radius: 2px;
+			cursor: pointer;
+			outline: none
+		}
+
+		input[type=range]::-webkit-slider-thumb {
+			-webkit-appearance: none;
+			width: 15px;
+			height: 15px;
+			border-radius: 50%;
+			background: var(--rust);
+			border: 3px solid var(--paper);
+			box-shadow: 0 2px 7px rgba(184, 50, 50, .35);
+			transition: .15s
+		}
+
+		input[type=range]::-webkit-slider-thumb:hover {
+			transform: scale(1.2)
+		}
+
+		.sv {
+			font-family: var(--mono);
+			font-size: .82rem;
+			font-weight: 600;
+			color: var(--rust);
+			min-width: 58px;
+			text-align: center;
+			background: var(--rust-t);
+			padding: .18rem .45rem;
+			border-radius: 4px;
+			border: 1px solid rgba(184, 50, 50, .2)
+		}
+
+		/* TOGGLES */
+		.tg {
+			display: flex;
+			gap: .3rem;
+			flex-wrap: wrap
+		}
+
+		.tb {
+			font-family: var(--mono);
+			font-size: .65rem;
+			padding: .3rem .75rem;
+			border-radius: 4px;
+			cursor: pointer;
+			border: 1.5px solid rgba(14, 17, 23, .13);
+			background: transparent;
+			color: #6b7280;
+			transition: .18s;
+			letter-spacing: .03em
+		}
+
+		.tb:hover {
+			border-color: var(--rust);
+			color: var(--rust)
+		}
+
+		.tb.on {
+			background: var(--rust);
+			color: var(--paper);
+			border-color: var(--rust)
+		}
+
+		.tb.tl.on {
+			background: var(--teal);
+			border-color: var(--teal)
+		}
+
+		.tb.am.on {
+			background: var(--amber);
+			border-color: var(--amber)
+		}
+
+		.tb.pl.on {
+			background: var(--plum);
+			border-color: var(--plum)
+		}
+
+		/* METRICS */
+		.ms {
+			display: flex;
+			gap: .8rem;
+			flex-wrap: wrap;
+			margin-top: 1rem
+		}
+
+		.met {
+			background: var(--bg2);
+			border: 1.5px solid rgba(14, 17, 23, .08);
+			border-radius: 8px;
+			padding: .85rem 1.1rem;
+			min-width: 120px;
+			flex: 1
+		}
+
+		.ml {
+			font-family: var(--mono);
+			font-size: .57rem;
+			letter-spacing: .1em;
+			text-transform: uppercase;
+			color: #9ca3af;
+			margin-bottom: .28rem
+		}
+
+		.mv {
+			font-family: var(--mono);
+			font-size: 1.25rem;
+			font-weight: 600;
+			color: var(--rust);
+			line-height: 1
+		}
+
+		.msb {
+			font-size: .7rem;
+			color: #9ca3af;
+			margin-top: .18rem
+		}
+
+		/* GRIDS */
+		.g2 {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			gap: 1.4rem
+		}
+
+		.g3 {
+			display: grid;
+			grid-template-columns: repeat(3, 1fr);
+			gap: 1.1rem
+		}
+
+		.g12 {
+			display: grid;
+			grid-template-columns: 1fr 2fr;
+			gap: 1.4rem
+		}
+
+		.g21 {
+			display: grid;
+			grid-template-columns: 2fr 1fr;
+			gap: 1.4rem
+		}
+
+		canvas {
+			max-height: 235px
+		}
+
+		/* TABLES */
+		.tb2 {
+			width: 100%;
+			border-collapse: collapse;
+			font-family: var(--mono);
+			font-size: .73rem
+		}
+
+		.tb2 th {
+			background: var(--ink);
+			color: var(--paper);
+			padding: .48rem .75rem;
+			text-align: left;
+			font-size: .61rem;
+			letter-spacing: .09em;
+			text-transform: uppercase;
+			font-weight: 400
+		}
+
+		.tb2 td {
+			padding: .48rem .75rem;
+			border-bottom: 1px solid rgba(14, 17, 23, .07)
+		}
+
+		.tb2 tr:hover td {
+			background: rgba(184, 50, 50, .04)
+		}
+
+		.tb2 .op {
+			color: var(--teal);
+			font-weight: 700
+		}
+
+		.tb2 .dm {
+			color: #9ca3af
+		}
+
+		.tb2 .ng {
+			color: var(--rust)
+		}
+
+		/* COEF BARS */
+		.cbr {
+			display: flex;
+			align-items: center;
+			gap: .65rem;
+			margin-bottom: .5rem
+		}
+
+		.cbn {
+			font-family: var(--mono);
+			font-size: .67rem;
+			color: #4b5563;
+			width: 125px;
+			flex-shrink: 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap
+		}
+
+		.cbt {
+			flex: 1;
+			height: 9px;
+			background: rgba(14, 17, 23, .07);
+			border-radius: 5px;
+			position: relative
+		}
+
+		.cbbar {
+			height: 100%;
+			border-radius: 5px;
+			position: absolute;
+			top: 0;
+			transition: all .45s ease
+		}
+
+		.cbp {
+			background: var(--teal)
+		}
+
+		.cbn2 {
+			background: var(--rust)
+		}
+
+		.cbl {
+			position: absolute;
+			left: 50%;
+			top: -2px;
+			bottom: -2px;
+			width: 2px;
+			background: rgba(14, 17, 23, .2)
+		}
+
+		.cbv {
+			font-family: var(--mono);
+			font-size: .66rem;
+			width: 68px;
+			text-align: right;
+			color: #4b5563
+		}
+
+		.cbzt {
+			font-family: var(--mono);
+			font-size: .59rem;
+			color: #9ca3af;
+			font-style: italic
+		}
+
+		/* PILLS */
+		.pills {
+			display: flex;
+			flex-wrap: wrap;
+			gap: .5rem;
+			margin-top: .8rem
+		}
+
+		.pill {
+			font-family: var(--mono);
+			font-size: .65rem;
+			padding: .28rem .75rem;
+			border-radius: 100px;
+			border: 1.5px solid rgba(14, 17, 23, .11);
+			background: var(--bg2)
+		}
+
+		.pg {
+			border-color: var(--teal);
+			color: var(--teal);
+			background: var(--teal-t)
+		}
+
+		.pw {
+			border-color: var(--amber);
+			color: var(--amber);
+			background: var(--amber-t)
+		}
+
+		.pb {
+			border-color: var(--rust);
+			color: var(--rust);
+			background: var(--rust-t)
+		}
+
+		/* TEAM */
+		#team {
+			background: var(--ink);
+			color: var(--paper)
+		}
+
+		#team .slb {
+			color: var(--amber)
+		}
+
+		#team h2 {
+			color: var(--paper)
+		}
+
+		#team .sin {
+			color: rgba(249, 246, 240, .45)
+		}
+
+		.tgrid {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			gap: 1.8rem;
+			margin-top: 2rem
+		}
+
+		.tc {
+			border: 1px solid rgba(249, 246, 240, .09);
+			border-radius: var(--r);
+			padding: 1.8rem;
+			position: relative;
+			overflow: hidden;
+			transition: .25s
+		}
+
+		.tc:hover {
+			border-color: rgba(184, 50, 50, .4)
+		}
+
+		.tc::after {
+			content: '';
+			position: absolute;
+			top: 0;
+			left: 0;
+			right: 0;
+			height: 2px;
+			background: var(--rust)
+		}
+
+		.tc:nth-child(2)::after {
+			background: var(--teal)
+		}
+
+		.tnm {
+			font-family: var(--serif);
+			font-size: 2rem;
+			margin-bottom: .2rem
+		}
+
+		.trl {
+			font-family: var(--mono);
+			font-size: .65rem;
+			letter-spacing: .13em;
+			text-transform: uppercase;
+			color: var(--rust);
+			margin-bottom: 1.3rem
+		}
+
+		.tc:nth-child(2) .trl {
+			color: var(--teal)
+		}
+
+		.ti {
+			list-style: none;
+			display: flex;
+			flex-direction: column;
+			gap: .6rem
+		}
+
+		.ti li {
+			display: flex;
+			gap: .65rem;
+			font-size: .85rem;
+			color: rgba(249, 246, 240, .72);
+			align-items: flex-start
+		}
+
+		.ti li::before {
+			content: '→';
+			color: var(--rust);
+			flex-shrink: 0;
+			font-family: var(--mono);
+			font-size: .72rem;
+			margin-top: .1rem
+		}
+
+		.tc:nth-child(2) .ti li::before {
+			color: var(--teal)
+		}
+
+		.exb {
+			margin-top: 1.3rem;
+			padding: .9rem;
+			border: 1px solid rgba(255, 255, 255, .07);
+			border-radius: 7px;
+			font-size: .78rem;
+			color: rgba(249, 246, 240, .45)
+		}
+
+		.exb strong {
+			color: var(--amber)
+		}
+
+		/* FINDINGS */
+		.fg {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			gap: 1.3rem;
+			margin-top: 2rem
+		}
+
+		.fc {
+			background: var(--paper);
+			border: 1.5px solid rgba(14, 17, 23, .1);
+			border-radius: var(--r);
+			padding: 1.7rem
+		}
+
+		.fc h3 {
+			font-family: var(--serif);
+			font-size: 1.2rem;
+			margin-bottom: .75rem
+		}
+
+		.fc p {
+			font-size: .84rem;
+			color: #4b5563;
+			line-height: 1.72;
+			margin-bottom: .65rem
+		}
+
+		.vrd {
+			display: inline-flex;
+			align-items: center;
+			gap: .4rem;
+			font-family: var(--mono);
+			font-size: .65rem;
+			padding: .28rem .65rem;
+			border-radius: 4px;
+			letter-spacing: .04em;
+			margin-top: .6rem
+		}
+
+		.vw {
+			background: var(--teal-t);
+			color: var(--teal);
+			border: 1px solid rgba(10, 110, 114, .25)
+		}
+
+		.vd {
+			background: var(--amber-t);
+			color: var(--amber);
+			border: 1px solid rgba(160, 120, 0, .25)
+		}
+
+		.vl {
+			background: var(--rust-t);
+			color: var(--rust);
+			border: 1px solid rgba(184, 50, 50, .25)
+		}
+
+		/* RESPONSIVE */
+		@media(max-width:820px) {
+
+			.g2,
+			.tgrid,
+			.fg,
+			.g12,
+			.g21 {
+				grid-template-columns: 1fr
+			}
+
+			.g3 {
+				grid-template-columns: 1fr 1fr
+			}
+
+			.nav-l {
+				display: none
+			}
+
+			.h-kpi {
+				grid-template-columns: 1fr 1fr
+			}
+		}
+	</style>
+</head>
+
+<body>
+
+	<!-- NAV -->
+	<nav>
+		<div class="nav-b">⬡ Wine Quality · ML</div>
+		<div class="nav-l">
+			<a href="#hero">Home</a><a href="#team">Team</a><a href="#motiv">Problem</a>
+			<a href="#sec-cv">Resampling</a><a href="#sec-ss">Subset</a>
+			<a href="#sec-sh">Shrinkage</a><a href="#sec-pca">PCA/PLS</a><a href="#findings">Findings</a>
+		</div>
+	</nav>
+
+	<!-- HERO -->
+	<section id="hero">
+		<div class="h-grid"></div>
+		<div class="h-tag">Machine Learning · UCI Red Wine Quality · 2025</div>
+		<h1 class="h-ttl">Predicting <em>Wine Quality</em><br>with Statistical Learning</h1>
+		<p class="h-sub">Interactive exploration of resampling, model selection, shrinkage &amp; dimensionality
+			reduction — with live sliders and mathematical foundations.</p>
+		<div class="h-kpi">
+			<div class="kpi"><span class="kn" data-count="1599">0</span>
+				<div class="kl">Observations</div>
+			</div>
+			<div class="kpi"><span class="kn" data-count="11">0</span>
+				<div class="kl">Features</div>
+			</div>
+			<div class="kpi"><span class="kn">5</span>
+				<div class="kl">Models</div>
+			</div>
+			<div class="kpi"><span class="kn">0.411</span>
+				<div class="kl">Best MSE</div>
+			</div>
+		</div>
+		<div class="h-scroll"><span>Scroll to explore</span>
+			<div class="htick"></div>
+		</div>
+	</section>
+
+	<!-- TEAM -->
+	<section id="team">
+		<div class="con">
+			<div class="slb">01 · Team</div>
+			<h2 class="stt">Project Contributors</h2>
+			<p class="sin">Each member led distinct phases. Defense questions target each member's specific work.</p>
+			<div class="tgrid">
+				<div class="tc">
+					<div class="tnm">Jafar</div>
+					<div class="trl">Resampling &amp; Model Selection</div>
+					<ul class="ti">
+						<li>Implemented K-Fold CV (K=5,10), LOOCV, and Bootstrap OOB for polynomial regression degree
+							selection</li>
+						<li>Built exhaustive Best-Subset Selection over all 2¹¹=2048 subsets; computed Cp, AIC, BIC,
+							Adj-R², CV-MSE</li>
+						<li>Coded <code style="font-family:var(--mono);font-size:.75rem">poly_cv()</code>, <code
+								style="font-family:var(--mono);font-size:.75rem">bootstrap_mse()</code>, <code
+								style="font-family:var(--mono);font-size:.75rem">subset_metrics()</code></li>
+						<li>Identified degree-3 as K-fold/Bootstrap optimal; explained LOOCV high-variance pathology
+						</li>
+						<li>Justified k=7 recommendation: majority vote of Cp, AIC, CV against BIC's k=6</li>
+					</ul>
+					<div class="exb"><strong>Exam focus:</strong> Bias-variance in CV, LOOCV leverage shortcut, Mallows'
+						Cp derivation, why BIC penalises more than AIC.</div>
+				</div>
+				<div class="tc">
+					<div class="tnm">Emil</div>
+					<div class="trl">Shrinkage &amp; Dimensionality Reduction</div>
+					<ul class="ti">
+						<li>Ridge and Lasso with CV-optimal λ, coefficient paths, train/test MSE curves</li>
+						<li>Bias-Variance decomposition via 50-resample bootstrap across 20 λ values</li>
+						<li>PCR and PLS pipelines, CV component selection, explained-variance analysis</li>
+						<li>Interpreted PC1 (acidity/pH axis) and PC2 (sulfur axis); explained PLS supervision advantage
+						</li>
+						<li>Led final model comparison; identified Lasso zeroing fixed acidity, residual sugar, density
+						</li>
+					</ul>
+					<div class="exb"><strong>Exam focus:</strong> L2 vs L1 geometry, ridge closed-form, PCA eigenvector
+						objective, PCR vs PLS supervision, λ in bias-variance decomposition.</div>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<!-- MOTIVATION -->
+	<section id="motiv">
+		<div class="con">
+			<div class="slb">02 · Motivation</div>
+			<h2 class="stt">Problem Setting</h2>
+			<div class="g2" style="align-items:start;gap:2rem">
+				<div>
+					<p class="sin" style="margin-bottom:1rem">Wine quality certification relies on expert panels —
+						subjective, costly, inconsistent. We model <em>Vinho Verde</em> red wine quality (N=1599, P=11
+						features) as a regression task, predicting the ordinal score (3–8) from physicochemical
+						measurements.</p>
+					<p style="color:#4a5568;font-size:.9rem;margin-bottom:1.3rem">Challenge: multicollinearity (acidity,
+						density, citric acid correlated), low SNR (best R²≈0.36), and overfitting risk with P=11
+						predictors.</p>
+					<div class="eq">
+						<div class="eql">Regression Model &amp; Loss</div>
+						<div class="eqr">
+							<div class="eqn">Model</div>
+							<div>\[\hat{y}_i = \beta_0 + \sum_{j=1}^{11}\beta_j x_{ij} + \varepsilon_i,\quad
+								\varepsilon\sim\mathcal{N}(0,\sigma^2)\]</div>
+						</div>
+						<div class="eqr">
+							<div class="eqn">MSE</div>
+							<div>\[\text{MSE} = \frac{1}{n}\sum_{i=1}^{n}(y_i-\hat{y}_i)^2,\quad R^2 =
+								1-\frac{\text{RSS}}{\text{TSS}}\]</div>
+						</div>
+						<div class="eqr">
+							<div class="eqn">OLS</div>
+							<div>\[\hat{\boldsymbol\beta}_{\text{OLS}} =
+								(\mathbf{X}^\top\mathbf{X})^{-1}\mathbf{X}^\top\mathbf{y}\]</div>
+						</div>
+					</div>
+				</div>
+				<div>
+					<div class="card">
+						<div class="ct">Target Distribution (quality scores)</div>
+						<canvas id="distChart" style="max-height:190px"></canvas>
+						<div class="pills">
+							<span class="pill pw">Scores 5–6: 82.5%</span>
+							<span class="pill pb">Class imbalance</span>
+							<span class="pill pg">alcohol |r|=0.476 ★</span>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<!-- ══════ RESAMPLING ══════ -->
+	<section id="sec-cv" style="background:var(--bg2)">
+		<div class="con">
+			<div class="slb">03 · Resampling</div>
+			<h2 class="stt">Cross-Validation &amp; Bootstrap</h2>
+			<div class="eq">
+				<div class="eql">Mathematical Foundations</div>
+				<div class="eqr">
+					<div class="eqn">K-Fold CV</div>
+					<div>\[\text{CV}_{(K)}=\frac{1}{K}\sum_{k=1}^K\text{MSE}_k,\quad
+						\text{MSE}_k=\frac{1}{|\mathcal{V}_k|}\sum_{i\in\mathcal{V}_k}(y_i-\hat{y}_i^{(-k)})^2\]</div>
+				</div>
+				<div class="eqr">
+					<div class="eqn">LOOCV</div>
+					<div>\[\text{CV}_{(n)}=\frac{1}{n}\sum_{i=1}^n\left(\frac{y_i-\hat{y}_i}{1-h_{ii}}\right)^2,\quad
+						h_{ii}=[\mathbf{X}(\mathbf{X}^\top\mathbf{X})^{-1}\mathbf{X}^\top]_{ii}\]</div>
+				</div>
+				<div class="eqr">
+					<div class="eqn">Bootstrap</div>
+					<div>\[\hat\varepsilon_{\text{OOB}}=\frac{1}{|\mathcal C|}\sum_{i\in\mathcal
+						C}\!\Bigl(y_i-\frac{1}{|S^{-i}|}\sum_{b\in S^{-i}}\hat{y}_i^{*(b)}\Bigr)^2,\quad
+						P(\text{OOB})\approx e^{-1}\approx 36.8\%\]</div>
+				</div>
+				<div class="eqr">
+					<div class="eqn">Poly Reg</div>
+					<div>\[\hat{y}=\sum_{d=0}^{D}\beta_d\,x^d\quad(\text{single feature: alcohol})\]</div>
+				</div>
+			</div>
+
+			<div class="g2" style="margin-top:1.5rem">
+				<!-- LEFT: Degree slider + chart -->
+				<div class="card">
+					<div class="ct">🎚 Polynomial Degree Explorer <span class="badge br">Live update</span></div>
+					<div class="cr">
+						<div class="cl">Degree d =</div>
+						<div class="sw"><input type="range" id="sld" min="1" max="10" value="3">
+							<div class="sv" id="sldv">3</div>
+						</div>
+					</div>
+					<div class="cr">
+						<div class="cl">Show</div>
+						<div class="tg">
+							<button class="tb on" data-cv="k5">K=5</button>
+							<button class="tb on tl" data-cv="k10">K=10</button>
+							<button class="tb on am" data-cv="loo">LOOCV</button>
+							<button class="tb on pl" data-cv="bt">Bootstrap</button>
+						</div>
+					</div>
+					<canvas id="degChart"></canvas>
+				</div>
+				<!-- RIGHT: Live metrics + overfitting chart -->
+				<div style="display:flex;flex-direction:column;gap:1rem">
+					<div class="card">
+						<div class="ct">MSE at d = <span id="dshow">3</span></div>
+						<div class="ms" id="cv-ms"></div>
+					</div>
+					<div class="card">
+						<div class="ct">Overfitting Onset (degrees 1–8) <span class="badge bt">Train vs CV</span></div>
+						<canvas id="ovChart" style="max-height:160px"></canvas>
+					</div>
+				</div>
+			</div>
+
+			<div class="card" style="margin-top:1.3rem">
+				<div class="ct">Full MSE Table <span class="badge bt">★ marks optimum per method</span></div>
+				<div style="overflow-x:auto">
+					<table class="tb2" id="cv-tbl"></table>
+				</div>
+			</div>
+			<div class="pills">
+				<span class="pill pg">K=5, K=10, Bootstrap → degree 3</span>
+				<span class="pill pw">LOOCV → degree 5 (high-variance)</span>
+				<span class="pill pb">Degree ≥ 7: numerical instability</span>
+			</div>
+		</div>
+	</section>
+
+	<!-- ══════ SUBSET SELECTION ══════ -->
+	<section id="sec-ss">
+		<div class="con">
+			<div class="slb">04 · Model Selection</div>
+			<h2 class="stt">Best-Subset Selection</h2>
+			<div class="eq">
+				<div class="eql">Criteria Formulas</div>
+				<div class="eqr">
+					<div class="eqn">Mallows Cp</div>
+					<div>\[C_p=\frac{1}{n}(\text{RSS}+2p\hat\sigma^2)\]</div>
+				</div>
+				<div class="eqr">
+					<div class="eqn">AIC</div>
+					<div>
+						\[\text{AIC}=-2\hat\ell+2(p+1),\quad\hat\ell=-\tfrac{n}{2}\bigl[\ln(2\pi\tfrac{\text{RSS}}{n})+1\bigr]\]
+					</div>
+				</div>
+				<div class="eqr">
+					<div class="eqn">BIC</div>
+					<div>\[\text{BIC}=-2\hat\ell+\ln(n)(p+1)\quad\Longrightarrow\quad\text{stronger penalty for large
+						}n\]</div>
+				</div>
+				<div class="eqr">
+					<div class="eqn">Adj. R²</div>
+					<div>\[\bar R^2=1-\frac{\text{RSS}/(n-p-1)}{\text{TSS}/(n-1)}\]</div>
+				</div>
+			</div>
+			<div class="g2" style="margin-top:1.5rem">
+				<div class="card">
+					<div class="ct">🎚 Predictor Count — k Explorer <span class="badge br">Drag slider</span></div>
+					<div class="cr">
+						<div class="cl">k =</div>
+						<div class="sw"><input type="range" id="slk" min="1" max="11" value="7">
+							<div class="sv" id="slkv">7</div>
+						</div>
+					</div>
+					<div class="ms" id="ss-ms"></div>
+					<div style="margin-top:1rem;padding:.9rem;background:var(--bg2);border-radius:7px">
+						<div
+							style="font-family:var(--mono);font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:#9ca3af;margin-bottom:.55rem">
+							BIC-optimal subset at k=<span id="kshow">7</span></div>
+						<div id="ss-chips" class="pills"></div>
+					</div>
+				</div>
+				<div class="card">
+					<div class="ct">All Criteria vs k <span class="badge bt">Normalised 0-1</span></div>
+					<div class="cr" style="margin-bottom:.4rem">
+						<div class="tg">
+							<button class="tb on" data-cr="cp">Cp</button>
+							<button class="tb on tl" data-cr="aic">AIC</button>
+							<button class="tb on am" data-cr="bic">BIC</button>
+							<button class="tb on pl" data-cr="ar2">AdjR²</button>
+							<button class="tb on" style="border-color:#059669;color:#059669"
+								data-cr="cv5">CV-MSE</button>
+						</div>
+					</div>
+					<canvas id="ssChart"></canvas>
+				</div>
+			</div>
+			<div class="card" style="margin-top:1.3rem">
+				<div class="ct">Full Criteria Table <span class="badge bt">★ marks per-criterion optimum</span></div>
+				<div style="overflow-x:auto">
+					<table class="tb2" id="ss-tbl"></table>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<!-- ══════ SHRINKAGE ══════ -->
+	<section id="sec-sh" style="background:var(--bg2)">
+		<div class="con">
+			<div class="slb">05 · Shrinkage</div>
+			<h2 class="stt">Ridge &amp; Lasso Regression</h2>
+			<div class="eq">
+				<div class="eql">Penalised Objectives</div>
+				<div class="eqr">
+					<div class="eqn">Ridge (L2)</div>
+					<div>\[\hat{\boldsymbol\beta}^\text{ridge}=\arg\min_{\boldsymbol\beta}\Bigl\{\|\mathbf y-\mathbf
+						X\boldsymbol\beta\|^2+\lambda\|\boldsymbol\beta\|_2^2\Bigr\}=(\mathbf{X}^\top\mathbf{X}+\lambda\mathbf{I})^{-1}\mathbf{X}^\top\mathbf
+						y\]</div>
+				</div>
+				<div class="eqr">
+					<div class="eqn">Lasso (L1)</div>
+					<div>\[\hat{\boldsymbol\beta}^\text{lasso}=\arg\min_{\boldsymbol\beta}\Bigl\{\|\mathbf y-\mathbf
+						X\boldsymbol\beta\|^2+\lambda\|\boldsymbol\beta\|_1\Bigr\}\quad\Longrightarrow\quad\text{sparsity
+						(zeros)}\]</div>
+				</div>
+				<div class="eqr">
+					<div class="eqn">Bias–Var</div>
+					<div>\[\text{MSE}(\hat f)=\underbrace{[\text{Bias}(\hat f)]^2}_{\uparrow\text{ with
+						}\lambda}+\underbrace{\text{Var}(\hat f)}_{\downarrow\text{ with }\lambda}+\sigma^2\]</div>
+				</div>
+				<div class="eqr">
+					<div class="eqn">Soft thresh.</div>
+					<div>
+						\[\hat\beta_j^\text{lasso}=\text{sign}(\hat\beta_j^\text{OLS})\cdot\max(|\hat\beta_j^\text{OLS}|-\lambda/2,\;0)\]
+					</div>
+				</div>
+			</div>
+			<div class="g2" style="margin-top:1.5rem">
+				<div class="card">
+					<div class="ct">🎚 λ Explorer — Live Coefficients <span class="badge br">Drag to shrink</span></div>
+					<div class="cr">
+						<div class="cl">Model</div>
+						<div class="tg">
+							<button class="tb on" id="sh-rb">Ridge</button>
+							<button class="tb tl" id="sh-lb">Lasso</button>
+						</div>
+					</div>
+					<div class="cr">
+						<div class="cl">log₁₀(λ)</div>
+						<div class="sw"><input type="range" id="sll" min="-4" max="4" step=".1" value="1.9">
+							<div class="sv" id="sllv">λ=79.2</div>
+						</div>
+					</div>
+					<div id="cf-disp"></div>
+				</div>
+				<div class="card">
+					<div class="ct">📉 Bias² / Variance / Total Error vs λ</div>
+					<div class="cr" style="margin-bottom:.4rem">
+						<div class="tg">
+							<button class="tb on" id="bv-rb">Ridge</button>
+							<button class="tb on tl" id="bv-lb">Lasso</button>
+						</div>
+					</div>
+					<canvas id="bvChart"></canvas>
+					<div class="ms" id="bv-ms"></div>
+				</div>
+			</div>
+			<div class="g2" style="margin-top:1.3rem">
+				<div class="card">
+					<div class="ct">Ridge Coefficient Paths <span class="badge br">Opt λ=79.25</span></div>
+					<canvas id="ridgePth"></canvas>
+				</div>
+				<div class="card">
+					<div class="ct">Lasso Coefficient Paths <span class="badge ba">Opt λ=0.0089 · 3 features
+							zeroed</span></div>
+					<canvas id="lassoPth"></canvas>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<!-- ══════ PCA / PLS ══════ -->
+	<section id="sec-pca">
+		<div class="con">
+			<div class="slb">06 · Dimensionality Reduction</div>
+			<h2 class="stt">PCR vs Partial Least Squares</h2>
+			<div class="eq">
+				<div class="eql">PCA and PLS Equations</div>
+				<div class="eqr">
+					<div class="eqn">PCA</div>
+					<div>\[\mathbf Z_m=\mathbf{XV}_m,\quad\mathbf
+						V_m=\arg\max\operatorname{Var}(\mathbf{XV})\quad\text{(unsupervised — ignores }y\text{)}\]</div>
+				</div>
+				<div class="eqr">
+					<div class="eqn">PCR</div>
+					<div>\[\hat{\mathbf y}=\mathbf Z_m\hat{\boldsymbol\gamma}_m+\hat\beta_0,\quad m\leq p\]</div>
+				</div>
+				<div class="eqr">
+					<div class="eqn">PLS</div>
+					<div>\[\mathbf t_m=\mathbf{Xw}_m,\quad\mathbf w_m\propto\mathbf X^\top\mathbf
+						y\quad\text{(supervised — maximises covariance with }y\text{)}\]</div>
+				</div>
+				<div class="eqr">
+					<div class="eqn">Var. Expl.</div>
+					<div>\[\text{VE}_j=\frac{\lambda_j}{\sum_k\lambda_k}\times100\%,\quad\lambda_j=j\text{-th eigenvalue
+						of }\mathbf{X}^\top\mathbf{X}\]</div>
+				</div>
+			</div>
+			<div class="g2" style="margin-top:1.5rem">
+				<div class="card">
+					<div class="ct">🎚 Component Count m Explorer <span class="badge br">Drag slider</span></div>
+					<div class="cr">
+						<div class="cl">m =</div>
+						<div class="sw"><input type="range" id="slm" min="1" max="11" value="7">
+							<div class="sv" id="slmv">7</div>
+						</div>
+					</div>
+					<canvas id="pcrPlsC"></canvas>
+					<div class="ms" id="pca-ms"></div>
+				</div>
+				<div class="card">
+					<div class="ct">PCA Explained Variance <span class="badge bt">Interactive threshold</span></div>
+					<canvas id="varC"></canvas>
+					<div class="cr" style="margin-top:.9rem">
+						<div class="cl">Threshold</div>
+						<div class="sw"><input type="range" id="slvr" min="50" max="100" step="5" value="95">
+							<div class="sv" id="slvrv">95%</div>
+						</div>
+					</div>
+					<div id="var-ans"
+						style="font-family:var(--mono);font-size:.72rem;color:var(--teal);margin-top:.4rem;min-height:1.2em">
+					</div>
+				</div>
+			</div>
+			<div class="card" style="margin-top:1.3rem">
+				<div class="ct">PCA Loadings Heatmap — PC1 to PC4 <span class="badge bt">Hover for exact value</span>
+				</div>
+				<div id="heatmap"></div>
+			</div>
+		</div>
+	</section>
+
+	<!-- ══════ FINAL COMPARISON ══════ -->
+	<section id="sec-cmp" style="background:var(--bg2)">
+		<div class="con">
+			<div class="slb">07 · Comparison</div>
+			<h2 class="stt">All Models Head-to-Head</h2>
+			<img src="image-3.png" width="1200" height="800" alt="">
+			<div class="g2">
+				<div class="card">
+					<div class="ct">Test MSE — All Models <span class="badge bt">Lower = better</span></div>
+					<canvas id="cmpC"></canvas>
+				</div>
+				<div class="card">
+					<div class="ct">R² Train vs Test <span class="badge br">Overfitting check</span></div>
+					<canvas id="r2C"></canvas>
+				</div>
+			</div>
+			<!-- <div class="card" style="margin-top:1.3rem">
+				<div class="ct">🔀 Interactive Model Selector — Toggle to compare <span class="badge br">Click
+						models</span></div>
+				<div class="tg" id="mtg" style="margin-bottom:1rem">
+					<button class="tb on" data-mi="0">OLS</button>
+					<button class="tb on" data-mi="1">Ridge</button>
+					<button class="tb on" data-mi="2">Lasso</button>
+					<button class="tb on tl" data-mi="3">PCR</button>
+					<button class="tb on tl" data-mi="4">PLS</button>
+				</div>
+				<div id="cmp-tbl"></div>
+			</div> -->
+		</div>
+	</section>
+
+	<!-- FINDINGS -->
+	<section id="findings">
+		<div class="con">
+			<div class="slb">08 · Conclusions</div>
+			<h2 class="stt">Key Findings &amp; Error Analysis</h2>
+			<div class="fg">
+				<div class="fc">
+					<h3>Resampling</h3>
+					<p>K=5, K=10, and Bootstrap all agree on <strong>degree 3</strong> for polynomial regression on
+						alcohol. LOOCV uniquely prefers degree 5 due to high variance from near-identical (n−1 overlap)
+						training folds.</p>
+					<p>MSE explodes at degree ≥7 as the Vandermonde matrix becomes near-singular. Bootstrap OOB provides
+						the smoothest estimate across all degrees.</p>
+					<div class="vrd vd">⚠ Use K-fold; LOOCV unreliable here</div>
+				</div>
+				<div class="fc">
+					<h3>Subset Selection</h3>
+					<p>Cp, AIC, and 5-fold CV agree on <strong>k=7 predictors</strong>. BIC (stronger log(n) penalty)
+						prefers k=6. The first 3 features dropped — fixed acidity, residual sugar, density — are exactly
+						those zeroed by Lasso independently.</p>
+					<div class="vrd vw">✓ Recommendation: 7-predictor model</div>
+				</div>
+				<div class="fc">
+					<h3>Shrinkage</h3>
+					<p>Ridge requires large λ=79.25 (strong multicollinearity). Lasso near-OLS (λ=0.0089) but eliminates
+						3 features. <strong>Neither meaningfully outperforms OLS</strong> on test MSE — the dataset
+						lacks extreme collinearity where shrinkage excels.</p>
+					<div class="vrd vd">~ Ridge ≈ OLS; Lasso slightly worse</div>
+				</div>
+				<div class="fc">
+					<h3>PCR vs PLS</h3>
+					<p>PCR needs <strong>10 of 11 PCs</strong> — unsupervised PCA captures variance but not predictive
+						signal. PLS achieves the same with only <strong>7 components</strong>, confirming supervised
+						direction-finding is more efficient for prediction.</p>
+					<div class="vrd vw">✓ PLS preferred for regression tasks</div>
+				</div>
+				<div class="fc">
+					<h3>Overall Limitations</h3>
+					<p>Best linear R²≈0.36 reveals substantial nonlinearity. Ordinal classification (not regression) may
+						better exploit the discrete 3–8 structure. Future: Gradient Boosting, Random Forests, neural
+						networks.</p>
+					<div class="vrd vl">✗ Linear ceiling at R²≈0.36</div>
+				</div>
+				<div class="fc">
+					<h3>Feature Importance</h3>
+					<p><strong>Alcohol</strong> dominates (β≈0.31, |r|=0.476) across all models. <strong>Volatile
+							acidity</strong> is the strongest negative predictor. Density, fixed acidity, residual sugar
+						are redundant given other variables.</p>
+					<div class="vrd vw">✓ Alcohol &amp; volatile acidity are decisive</div>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<footer
+		style="background:var(--ink);color:rgba(249,246,240,.35);text-align:center;padding:2rem;font-family:var(--mono);font-size:.68rem">
+		Wine Quality ML Analysis · <span style="color:var(--rust)">Jafar</span> &amp; <span
+			style="color:var(--teal)">Emil</span> · ISIK University 2025 · UCI: P. Cortez et al., 2009
+	</footer>
+
+	<!-- ═════════════════════════ SCRIPTS ════════════════════════════ -->
+	<script>
+		document.addEventListener("DOMContentLoaded", () => {
+			renderMathInElement(document.body, { delimiters: [{ left: "\\[", right: "\\]", display: true }, { left: "\\(", right: "\\)", display: false }], throwOnError: false, strict: false });
+		});
+
+		// Counter
+		document.querySelectorAll('[data-count]').forEach(el => {
+			const t = +el.dataset.count; let n = 0;
+			const go = () => { n = Math.min(n + Math.ceil(t / 50), t); el.textContent = n.toLocaleString(); if (n < t) requestAnimationFrame(go) };
+			setTimeout(go, 900);
+		});
+
+		// Nav
+		window.addEventListener('scroll', () => {
+			let c = '';
+			document.querySelectorAll('section[id]').forEach(s => { if (window.scrollY >= s.offsetTop - 80) c = s.id });
+			document.querySelectorAll('.nav-l a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + c));
+		});
+
+		// Slider pct
+		function spct(el) { el.style.setProperty('--pct', ((+el.value - +el.min) / (+el.max - +el.min) * 100) + '%') }
+		document.querySelectorAll('input[type=range]').forEach(el => { spct(el); el.addEventListener('input', () => spct(el)) });
+
+		// Chart defaults
+		Chart.defaults.color = '#6b7280';
+		Chart.defaults.borderColor = 'rgba(14,17,23,.09)';
+		Chart.defaults.font.family = "'IBM Plex Mono',monospace";
+		Chart.defaults.font.size = 10;
+		const C = {
+			ru: '#b83232', tl: '#0a6e72', am: '#a07800', pl: '#5c2d91', gy: '#9ca3af',
+			rua: 'rgba(184,50,50,.65)', tla: 'rgba(10,110,114,.65)', ama: 'rgba(160,120,0,.65)', pla: 'rgba(92,45,145,.65)', gya: 'rgba(156,163,175,.65)'
+		};
+
+		// ─── DATA ───────────────────────────────────────────────────────────────
+		const DEGS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+		const MSE = {
+			k5: [.505275, .505377, .501913, .513221, .514967, .561711, .627070, 1.638227, 11.052125, 4.890429],
+			k10: [.505019, .505221, .502405, .507274, .519269, .546593, .757069, 2.326448, 7.900418, 10.120352],
+			loo: [.508769, .511111, .518388, .517700, .499069, .532874, .509821, .581985, 1.185663, 4.371125],
+			bt: [.505961, .507779, .503295, .507002, .516935, .539311, .713640, 1.605967, 5.644376, 18.612461]
+		};
+
+		const KS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+		const SS = {
+			cp: [324.11, 102.08, 57.19, 39.62, 22.48, 10.38, 6.68, 7.55, 8.94, 10.68, 12.00],
+			aic: [3446.11, 3249.63, 3206.77, 3189.67, 3172.77, 3160.70, 3156.98, 3157.84, 3159.22, 3160.96, 3162.28],
+			bic: [3456.87, 3265.76, 3228.28, 3216.55, 3205.03, 3198.34, 3199.99, 3206.23, 3212.99, 3220.11, 3226.80],
+			ar2: [.2263, .3161, .3346, .3421, .3495, .3548, .3567, .3567, .3565, .3562, .3561],
+			cv5: [.5053, .4467, .4362, .4317, .4284, .4260, .4248, .4267, .4272, .4288, .4288]
+		};
+		const BCOLS = [['alcohol'], ['volatile acidity', 'alcohol'], ['volatile acidity', 'sulphates', 'alcohol'],
+		['volatile acidity', 'total SO₂', 'sulphates', 'alcohol'], ['volatile acidity', 'chlorides', 'total SO₂', 'sulphates', 'alcohol'],
+		['volatile acidity', 'chlorides', 'total SO₂', 'pH', 'sulphates', 'alcohol'],
+		['volatile acidity', 'chlorides', 'free SO₂', 'total SO₂', 'pH', 'sulphates', 'alcohol'],
+		['volatile acidity', 'citric acid', 'chlorides', 'free SO₂', 'total SO₂', 'pH', 'sulphates', 'alcohol'],
+		['volatile acidity', 'citric acid', 'residual sugar', 'chlorides', 'free SO₂', 'total SO₂', 'pH', 'sulphates', 'alcohol'],
+		['fixed acidity', 'volatile acidity', 'citric acid', 'residual sugar', 'chlorides', 'free SO₂', 'total SO₂', 'pH', 'sulphates', 'alcohol'],
+		['fixed acidity', 'volatile acidity', 'citric acid', 'residual sugar', 'chlorides', 'free SO₂', 'total SO₂', 'density', 'pH', 'sulphates', 'alcohol']];
+
+		const FEATS = ['fixed acidity', 'volatile acidity', 'citric acid', 'residual sugar', 'chlorides', 'free SO₂', 'total SO₂', 'density', 'pH', 'sulphates', 'alcohol'];
+		const OLS_C = [.0409, -.1968, -.0483, .0109, -.0787, .0476, -.1073, -.0269, -.0493, .1377, .3111];
+		const RID_C = [.0506, -.1800, -.0218, .0171, -.0774, .0382, -.1011, -.0525, -.0307, .1337, .2776];
+		const LAS_C = [.0000, -.1838, -.0085, .0000, -.0722, .0260, -.0898, .0000, -.0411, .1232, .3150];
+
+		const LAMS = [.01, .0183, .0336, .0616, .1129, .2069, .3793, .6952, 1.2743, 2.3357, 4.2813, 7.8476, 14.3845, 26.3665, 48.3293, 88.5867, 162.38, 297.64, 545.56, 1000];
+		const RB2 = [.4103, .4101, .4091, .4097, .4117, .4098, .4109, .4110, .4100, .4097, .4113, .4120, .4100, .4116, .4106, .4109, .4127, .4145, .4259, .4427];
+		const RV = [.0060, .0060, .0055, .0058, .0062, .0056, .0049, .0053, .0055, .0058, .0051, .0051, .0057, .0053, .0047, .0036, .0035, .0031, .0024, .0018];
+		const LB2 = [.4140, .4176, .4227, .4342, .4571, .5087, .6207, .6362, .6365, .6364, .6364, .6358, .6357, .6360, .6366, .6365, .6363, .6359, .6361, .6368];
+		const LV = [.0048, .0035, .0029, .0021, .0022, .0017, .0011, .0005, .0005, .0007, .0006, .0006, .0005, .0007, .0005, .0006, .0007, .0007, .0005, .0005];
+
+		// Interpolate coefs for any lambda
+		function ridgeAt(lam) { const t = Math.min(1, Math.log10(lam + .001) / Math.log10(1001)); return FEATS.map((_, i) => OLS_C[i] + (RID_C[i] - OLS_C[i]) * t) }
+		function lassoAt(lam) {
+			if (lam <= .003) return [...OLS_C];
+			const t = Math.min(1, (Math.log10(lam) - Math.log10(.003)) / (Math.log10(10) - Math.log10(.003)));
+			return FEATS.map((_, i) => OLS_C[i] + (LAS_C[i] - OLS_C[i]) * t);
+		}
+		function nearLam(lam) { let b = 0, bd = Infinity; LAMS.forEach((l, i) => { const d = Math.abs(Math.log10(l + .0001) - Math.log10(lam + .0001)); if (d < bd) { bd = d; b = i } }); return b }
+
+		const PCR_M = [.6451, .5480, .4471, .4458, .4394, .4408, .4360, .4351, .4288, .4284, .4288];
+		const PLS_M = [.4414, .4322, .4292, .4289, .4285, .4285, .4284, .4285, .4287, .4288, .4288];
+		const BASE = .428763;
+		const EVI = [28.17, 17.51, 14.10, 11.03, 8.72, 5.99, 5.31, 3.85, 3.13, 1.65, .54];
+		const EVC = [28.17, 45.68, 59.78, 70.81, 79.53, 85.52, 90.83, 94.68, 97.81, 99.46, 100.00];
+		const LOADS = [[.4893, -.1105, -.1233, -.2296], [-.2386, .2749, -.4500, .0790], [.4636, -.1518, .2382, -.0794], [.1461, .2721, .1013, -.3728], [.2122, .1481, -.0926, .6662], [-.0362, .5136, .4288, -.0435], [.0236, .5695, .3224, -.0346], [.3954, .2336, -.3389, -.1745], [-.4385, .0067, .0577, -.0038], [.2429, -.0376, .2798, .5509], [-.1132, -.3862, .4717, -.1222]];
+
+		const MNAMES = ['OLS', 'Ridge (λ=79.25)', 'Lasso (λ=0.009)', 'PCR (k=10)', 'PLS (k=7)'];
+		const TMSE = [.411235, .411419, .413529, .411234, .411323];
+		const TR2 = [.3514, .3511, .3478, .3514, .3513];
+		const TRR2 = [.3612, .3598, .3589, .3607, .3611];
+
+		// ─── UTILS ───────────────────────────────────────────────────────────────
+		const norm = a => { const mn = Math.min(...a), r = Math.max(...a) - mn + 1e-9; return a.map(v => (v - mn) / r) };
+		function mkM(label, val, sub, col) {
+			return `<div class="met"><div class="ml">${label}</div><div class="mv" style="${col ? 'color:' + col : ''}">${val}</div><div class="msb">${sub || ''}</div></div>`;
+		}
+
+		// ─── DIST CHART ───────────────────────────────────────────────────────────
+		new Chart(document.getElementById('distChart'), {
+			type: 'bar',
+			data: {
+				labels: ['3', '4', '5', '6', '7', '8'], datasets: [{
+					data: [10, 53, 681, 638, 199, 18],
+					backgroundColor: [C.rua, C.rua, 'rgba(44,62,80,.7)', 'rgba(44,62,80,.7)', C.tla, C.tla], borderRadius: 4, borderWidth: 0
+				}]
+			},
+			options: {
+				responsive: true, maintainAspectRatio: true, plugins: { legend: { display: false } },
+				scales: { x: { title: { display: true, text: 'Quality Score' } }, y: { title: { display: true, text: 'Count' } } }
+			}
+		});
+
+		// ─── 1. DEGREE EXPLORER ───────────────────────────────────────────────────
+		const cvVis = { k5: true, k10: true, loo: true, bt: true };
+		let degCh = null;
+
+		function cvColor(k) { return { k5: C.ru, k10: C.tl, loo: C.am, bt: C.pl }[k] }
+		function cvLabel(k) { return { k5: 'K=5', k10: 'K=10', loo: 'LOOCV', bt: 'Bootstrap' }[k] }
+
+		function buildDegCh(d) {
+			const el = document.getElementById('degChart');
+			const ds = Object.entries(cvVis).filter(([, v]) => v).map(([k]) => ({
+				label: cvLabel(k), data: MSE[k], borderColor: cvColor(k), fill: false, tension: .3, borderWidth: 2,
+				pointRadius: MSE[k].map((_, i) => i === d - 1 ? 7 : 4),
+				pointBackgroundColor: MSE[k].map((_, i) => i === d - 1 ? cvColor(k) : 'transparent'),
+				pointBorderColor: MSE[k].map((_, i) => i === d - 1 ? cvColor(k) : 'rgba(0,0,0,.1)')
+			}));
+			if (degCh) { degCh.data.datasets = ds; degCh.update('none'); return }
+			degCh = new Chart(el, {
+				type: 'line', data: { labels: DEGS, datasets: ds },
+				options: {
+					responsive: true, maintainAspectRatio: true, animation: { duration: 200 },
+					scales: { x: { title: { display: true, text: 'Polynomial Degree' } }, y: { title: { display: true, text: 'MSE' }, max: 2.2 } },
+					plugins: { legend: { labels: { boxWidth: 8 } } }
+				}
+			});
+		}
+		function buildCvMs(d) {
+			const i = d - 1;
+			document.getElementById('cv-ms').innerHTML =
+				(cvVis.k5 ? mkM('K=5 MSE', MSE.k5[i].toFixed(5), MSE.k5.indexOf(Math.min(...MSE.k5)) === i ? '★ optimal' : '') : '') +
+				(cvVis.k10 ? mkM('K=10 MSE', MSE.k10[i].toFixed(5), MSE.k10.indexOf(Math.min(...MSE.k10)) === i ? '★ optimal' : '', C.tl) : '') +
+				(cvVis.loo ? mkM('LOOCV MSE', MSE.loo[i].toFixed(5), MSE.loo.indexOf(Math.min(...MSE.loo)) === i ? '★ optimal' : '', C.am) : '') +
+				(cvVis.bt ? mkM('Bootstrap', MSE.bt[i].toFixed(5), MSE.bt.indexOf(Math.min(...MSE.bt)) === i ? '★ optimal' : '', C.pl) : '');
+		}
+		function buildCvTbl() {
+			const keys = Object.entries(cvVis).filter(([, v]) => v);
+			let h = `<thead><tr><th>Deg</th>${keys.map(([k]) => `<th>${cvLabel(k)}</th>`).join('')}<th>Note</th></tr></thead><tbody>`;
+			const notes = ['Linear', 'Slight ↑Var', '★ K-fold opt', '', 'LOOCV opt', 'Overfit onset', '', 'Severe', 'Instability', 'Collapsed'];
+			DEGS.forEach((d, i) => {
+				const isOpt = i === 2;
+				h += `<tr${isOpt ? ' style="background:rgba(10,110,114,.06)"' : ''}>`;
+				h += `<td><b>${d}</b></td>`;
+				keys.forEach(([k]) => { const v = MSE[k][i]; const isMin = MSE[k].indexOf(Math.min(...MSE[k])) === i; h += `<td class="${isMin ? 'op' : v > 1 ? 'ng' : ''}">${v.toFixed(5)}${isMin ? ' ★' : ''}</td>` });
+				h += `<td class="dm">${notes[i] || ''}</td></tr>`;
+			});
+			document.getElementById('cv-tbl').innerHTML = h + '</tbody>';
+		}
+
+		let ovCh = null;
+		function buildOvCh() {
+			if (ovCh) return;
+			ovCh = new Chart(document.getElementById('ovChart'), {
+				type: 'line',
+				data: {
+					labels: DEGS.slice(0, 8), datasets: [
+						{ label: 'K=5', data: MSE.k5.slice(0, 8), borderColor: C.ru, fill: false, tension: .3, pointRadius: 4, borderWidth: 1.8 },
+						{ label: 'K=10', data: MSE.k10.slice(0, 8), borderColor: C.tl, fill: false, tension: .3, pointRadius: 4, borderWidth: 1.8 }]
+				},
+				options: {
+					responsive: true, maintainAspectRatio: true,
+					scales: { x: { title: { display: true, text: 'Degree' } }, y: { title: { display: true, text: 'MSE' } } },
+					plugins: { legend: { labels: { boxWidth: 8 } } }
+				}
+			});
+		}
+
+		const sld = document.getElementById('sld');
+		sld.addEventListener('input', () => { const d = +sld.value; document.getElementById('sldv').textContent = d; document.getElementById('dshow').textContent = d; buildDegCh(d); buildCvMs(d) });
+		document.querySelectorAll('[data-cv]').forEach(b => { b.addEventListener('click', () => { const k = b.dataset.cv; cvVis[k] = !cvVis[k]; b.classList.toggle('on', cvVis[k]); buildDegCh(+sld.value); buildCvTbl(); buildCvMs(+sld.value) }) });
+		buildDegCh(3); buildCvMs(3); buildOvCh(); buildCvTbl();
+
+		// ─── 2. SUBSET SELECTION ───────────────────────────────────────────────────
+		const crVis = { cp: true, aic: true, bic: true, ar2: true, cv5: true };
+		let ssCh = null;
+
+		function buildSsMs(k) {
+			const i = k - 1;
+			document.getElementById('ss-ms').innerHTML =
+				mkM('Cp', SS.cp[i].toFixed(2), KS[SS.cp.indexOf(Math.min(...SS.cp))] === k ? '★ optimal' : '') +
+				mkM('AIC', SS.aic[i].toFixed(1), KS[SS.aic.indexOf(Math.min(...SS.aic))] === k ? '★ optimal' : '', C.tl) +
+				mkM('BIC', SS.bic[i].toFixed(1), KS[SS.bic.indexOf(Math.min(...SS.bic))] === k ? '★ optimal' : '', C.am) +
+				mkM('Adj R²', SS.ar2[i].toFixed(4), KS[SS.ar2.indexOf(Math.max(...SS.ar2))] === k ? '★ optimal' : '');
+			document.getElementById('kshow').textContent = k;
+			document.getElementById('ss-chips').innerHTML = BCOLS[i].map(f => `<span class="pill pg">${f}</span>`).join('');
+		}
+
+		const crColors = { cp: C.ru, aic: C.tl, bic: C.am, ar2: C.pl, cv5: '#059669' };
+		function buildSsCh() {
+			const el = document.getElementById('ssChart');
+			const n = norm, f = { cp: n(SS.cp), aic: n(SS.aic), bic: n(SS.bic), ar2: SS.ar2.map((_, i) => 1 - n(SS.ar2)[i]), cv5: n(SS.cv5) };
+			const ds = Object.entries(crVis).filter(([, v]) => v).map(([k]) => ({ label: { cp: 'Cp', aic: 'AIC', bic: 'BIC', ar2: '1−AdjR²', cv5: 'CV-MSE' }[k], data: f[k], borderColor: crColors[k], fill: false, tension: .3, pointRadius: 4, borderWidth: 2 }));
+			if (ssCh) { ssCh.data.datasets = ds; ssCh.update('none'); return }
+			ssCh = new Chart(el, {
+				type: 'line', data: { labels: KS, datasets: ds },
+				options: {
+					responsive: true, maintainAspectRatio: true, animation: { duration: 200 },
+					scales: { x: { title: { display: true, text: '# Predictors (k)' } }, y: { title: { display: true, text: 'Normalised Score' }, min: -.05, max: 1.1 } },
+					plugins: { legend: { labels: { boxWidth: 8 } } }
+				}
+			});
+		}
+		function buildSsTbl() {
+			let h = `<thead><tr><th>k</th><th>Cp</th><th>AIC</th><th>BIC</th><th>Adj R²</th><th>CV MSE</th><th>Best Subset (BIC)</th></tr></thead><tbody>`;
+			KS.forEach((k, i) => {
+				const flags = [];
+				if (i === SS.cp.indexOf(Math.min(...SS.cp))) flags.push('Cp');
+				if (i === SS.aic.indexOf(Math.min(...SS.aic))) flags.push('AIC');
+				if (i === SS.bic.indexOf(Math.min(...SS.bic))) flags.push('BIC');
+				if (i === SS.ar2.indexOf(Math.max(...SS.ar2))) flags.push('AdjR²');
+				if (i === SS.cv5.indexOf(Math.min(...SS.cv5))) flags.push('CV');
+				const star = flags.length ? ` <span style="color:var(--teal);font-size:.58rem">★${flags.join('+')}</span>` : '';
+				h += `<tr><td><b>${k}</b>${star}</td>
+      <td class="${i === SS.cp.indexOf(Math.min(...SS.cp)) ? 'op' : ''}">${SS.cp[i].toFixed(2)}</td>
+      <td class="${i === SS.aic.indexOf(Math.min(...SS.aic)) ? 'op' : ''}">${SS.aic[i].toFixed(1)}</td>
+      <td class="${i === SS.bic.indexOf(Math.min(...SS.bic)) ? 'op' : ''}">${SS.bic[i].toFixed(1)}</td>
+      <td class="${i === SS.ar2.indexOf(Math.max(...SS.ar2)) ? 'op' : ''}">${SS.ar2[i].toFixed(4)}</td>
+      <td class="${i === SS.cv5.indexOf(Math.min(...SS.cv5)) ? 'op' : ''}">${SS.cv5[i].toFixed(4)}</td>
+      <td class="dm" style="font-size:.66rem">${BCOLS[i].join(', ')}</td></tr>`;
+			});
+			document.getElementById('ss-tbl').innerHTML = h + '</tbody>';
+		}
+
+		const slk = document.getElementById('slk');
+		slk.addEventListener('input', () => { const k = +slk.value; document.getElementById('slkv').textContent = k; buildSsMs(k) });
+		document.querySelectorAll('[data-cr]').forEach(b => { b.addEventListener('click', () => { const c = b.dataset.cr; crVis[c] = !crVis[c]; b.classList.toggle('on', crVis[c]); buildSsCh() }) });
+		buildSsMs(7); buildSsCh(); buildSsTbl();
+
+		// ─── 3. SHRINKAGE ───────────────────────────────────────────────────────────
+		let shMode = 'ridge', bvCh = null, rdgPCh = null, lasPCh = null, bvRidge = true, bvLasso = true;
+		const sll = document.getElementById('sll');
+
+		function buildCfDisp(lam) {
+			const coefs = shMode === 'ridge' ? ridgeAt(lam) : lassoAt(lam);
+			const mx = Math.max(...OLS_C.map(Math.abs)) + .05;
+			let h = '';
+			FEATS.forEach((f, i) => {
+				const v = coefs[i], zero = Math.abs(v) < .001, pct = Math.abs(v) / mx * 50;
+				const ws = v >= 0 ? `left:50%;width:${pct}%` : `left:${50 - pct}%;width:${pct}%`;
+				const cl = v >= 0 ? 'cbp' : 'cbn2';
+				h += `<div class="cbr"><div class="cbn" title="${f}">${f}</div>
+      <div class="cbt"><div class="cbl"></div>${zero ? '' : ` <div class="cbbar ${cl}" style="${ws}"></div>`}</div>
+      <div class="cbv">${zero ? '<span class="cbzt">zeroed</span>' : v.toFixed(4)}</div></div>`;
+			});
+			document.getElementById('cf-disp').innerHTML = h;
+		}
+		function updateBvMs(li) {
+			document.getElementById('bv-ms').innerHTML =
+				(bvRidge ? mkM('Ridge Bias²', RB2[li].toFixed(4), 'λ=' + LAMS[li].toFixed(2)) + mkM('Ridge Var', RV[li].toFixed(4), '') : '') +
+				(bvLasso ? mkM('Lasso Bias²', LB2[li].toFixed(4), 'λ=' + LAMS[li].toFixed(2), '#0a6e72') + mkM('Lasso Var', LV[li].toFixed(4), '', '#0a6e72') : '');
+		}
+		function buildBvCh() {
+			const el = document.getElementById('bvChart');
+			const lbl = LAMS.map(v => v < 1 ? v.toFixed(3) : v < 10 ? v.toFixed(2) : Math.round(v) + '');
+			const ds = [];
+			if (bvRidge) {
+				ds.push({ label: 'R Bias²', data: RB2, borderColor: C.ru, fill: false, tension: .2, pointRadius: 2.5, borderWidth: 1.5 });
+				ds.push({ label: 'R Var', data: RV, borderColor: C.ru, fill: false, tension: .2, pointRadius: 2.5, borderWidth: 1.5, borderDash: [4, 3] });
+				ds.push({ label: 'R Total', data: RB2.map((b, i) => +(b + RV[i]).toFixed(5)), borderColor: C.ru, fill: false, tension: .2, pointRadius: 2.5, borderWidth: 2.5 });
+			}
+			if (bvLasso) {
+				ds.push({ label: 'L Bias²', data: LB2, borderColor: C.tl, fill: false, tension: .2, pointRadius: 2.5, borderWidth: 1.5 });
+				ds.push({ label: 'L Var', data: LV, borderColor: C.tl, fill: false, tension: .2, pointRadius: 2.5, borderWidth: 1.5, borderDash: [4, 3] });
+				ds.push({ label: 'L Total', data: LB2.map((b, i) => +(b + LV[i]).toFixed(5)), borderColor: C.tl, fill: false, tension: .2, pointRadius: 2.5, borderWidth: 2.5 });
+			}
+			if (bvCh) { bvCh.data.datasets = ds; bvCh.update('none'); return }
+			bvCh = new Chart(el, {
+				type: 'line', data: { labels: lbl, datasets: ds },
+				options: {
+					responsive: true, maintainAspectRatio: true,
+					scales: { x: { title: { display: true, text: 'λ' }, ticks: { maxRotation: 45, autoSkip: true, maxTicksLimit: 8 } }, y: { title: { display: true, text: 'Error' } } },
+					plugins: { legend: { labels: { boxWidth: 7, font: { size: 9 } } } }
+				}
+			});
+		}
+
+		sll.addEventListener('input', () => {
+			const lam = Math.pow(10, +sll.value);
+			document.getElementById('sllv').textContent = 'λ=' + lam.toFixed(lam < 1 ? 4 : lam < 100 ? 1 : 0);
+			buildCfDisp(lam); updateBvMs(nearLam(lam));
+		});
+		document.getElementById('sh-rb').addEventListener('click', () => { shMode = 'ridge'; document.getElementById('sh-rb').classList.add('on'); document.getElementById('sh-lb').classList.remove('on'); buildCfDisp(Math.pow(10, +sll.value)) });
+		document.getElementById('sh-lb').addEventListener('click', () => { shMode = 'lasso'; document.getElementById('sh-lb').classList.add('on', 'tl'); document.getElementById('sh-rb').classList.remove('on'); buildCfDisp(Math.pow(10, +sll.value)) });
+		document.getElementById('bv-rb').addEventListener('click', () => { bvRidge = !bvRidge; document.getElementById('bv-rb').classList.toggle('on', bvRidge); buildBvCh(); updateBvMs(nearLam(Math.pow(10, +sll.value))) });
+		document.getElementById('bv-lb').addEventListener('click', () => { bvLasso = !bvLasso; document.getElementById('bv-lb').classList.toggle('on', bvLasso); buildBvCh(); updateBvMs(nearLam(Math.pow(10, +sll.value))) });
+
+		function buildRidgePath() {
+			if (rdgPCh) return;
+			const lbl = LAMS.map(v => v < 1 ? v.toFixed(3) : v < 100 ? v.toFixed(1) : Math.round(v) + '');
+			const colors = ['#b83232', '#e74c3c', '#2c3e50', '#0a6e72', '#a07800', '#5c2d91', '#16a34a', '#ea580c', '#0891b2', '#7c3aed', '#1e40af'];
+			rdgPCh = new Chart(document.getElementById('ridgePth'), {
+				type: 'line', data: {
+					labels: lbl,
+					datasets: FEATS.map((f, i) => ({ label: f, data: LAMS.map((_, li) => ridgeAt(LAMS[li])[i]), borderColor: colors[i], fill: false, tension: .3, pointRadius: 1.5, borderWidth: 1.4 }))
+				},
+				options: {
+					responsive: true, maintainAspectRatio: true, plugins: { legend: { labels: { boxWidth: 6, font: { size: 8 } } } },
+					scales: { x: { title: { display: true, text: 'λ' }, ticks: { maxRotation: 45, autoSkip: true, maxTicksLimit: 7 } }, y: { title: { display: true, text: 'Coefficient' } } }
+				}
+			});
+		}
+		function buildLassoPath() {
+			if (lasPCh) return;
+			const lbl = LAMS.map(v => v < 1 ? v.toFixed(3) : v < 100 ? v.toFixed(1) : Math.round(v) + '');
+			const colors = ['#b83232', '#e74c3c', '#2c3e50', '#0a6e72', '#a07800', '#5c2d91', '#16a34a', '#ea580c', '#0891b2', '#7c3aed', '#1e40af'];
+			lasPCh = new Chart(document.getElementById('lassoPth'), {
+				type: 'line', data: {
+					labels: lbl,
+					datasets: FEATS.map((f, i) => ({ label: f, data: LAMS.map((_, li) => lassoAt(LAMS[li])[i]), borderColor: colors[i], fill: false, tension: .1, pointRadius: 1.5, borderWidth: 1.4 }))
+				},
+				options: {
+					responsive: true, maintainAspectRatio: true, plugins: { legend: { labels: { boxWidth: 6, font: { size: 8 } } } },
+					scales: { x: { title: { display: true, text: 'λ' }, ticks: { maxRotation: 45, autoSkip: true, maxTicksLimit: 7 } }, y: { title: { display: true, text: 'Coefficient' } } }
+				}
+			});
+		}
+
+		buildCfDisp(79.25); buildBvCh(); updateBvMs(nearLam(79.25)); buildRidgePath(); buildLassoPath();
+
+		// ─── 4. PCA / PLS ───────────────────────────────────────────────────────────
+		let pcrCh = null, varCh = null;
+		function buildPcaMs(m) {
+			document.getElementById('pca-ms').innerHTML =
+				mkM('PCR MSE', PCR_M[m - 1].toFixed(6), m === PCR_M.indexOf(Math.min(...PCR_M)) + 1 ? '★ opt PCR' : '') +
+				mkM('PLS MSE', PLS_M[m - 1].toFixed(6), m === PLS_M.indexOf(Math.min(...PLS_M)) + 1 ? '★ opt PLS' : '', C.tl) +
+				mkM('OLS base', BASE.toFixed(6), 'all 11 feats', C.am) +
+				mkM('PLS vs OLS', ((BASE - PLS_M[m - 1]) / BASE * 100).toFixed(3) + '%', 'gain');
+		}
+		function buildPcrCh(m) {
+			const el = document.getElementById('pcrPlsC');
+			const mkPtColors = (arr, color, idx) => arr.map((_, i) => i === idx - 1 ? color : 'rgba(0,0,0,.12)');
+			if (pcrCh) {
+				pcrCh.data.datasets[0].pointBackgroundColor = mkPtColors(PCR_M, C.ru, m);
+				pcrCh.data.datasets[1].pointBackgroundColor = mkPtColors(PLS_M, C.tl, m);
+				pcrCh.update('none'); return;
+			}
+			pcrCh = new Chart(el, {
+				type: 'line', data: {
+					labels: Array.from({ length: 11 }, (_, i) => i + 1), datasets: [
+						{ label: 'PCR', data: PCR_M, borderColor: C.ru, fill: false, tension: .3, pointRadius: 6, borderWidth: 2, pointBackgroundColor: mkPtColors(PCR_M, C.ru, m) },
+						{ label: 'PLS', data: PLS_M, borderColor: C.tl, fill: false, tension: .3, pointRadius: 6, borderWidth: 2, pointBackgroundColor: mkPtColors(PLS_M, C.tl, m) },
+						{ label: 'OLS', data: Array(11).fill(BASE), borderColor: C.gy, borderDash: [5, 4], pointRadius: 0, borderWidth: 1.5, fill: false }]
+				},
+				options: {
+					responsive: true, maintainAspectRatio: true, animation: { duration: 200 },
+					scales: { x: { title: { display: true, text: '# Components' } }, y: { title: { display: true, text: 'CV MSE' }, min: .41, max: .66 } },
+					plugins: { legend: { labels: { boxWidth: 8 } } }
+				}
+			});
+		}
+		function buildVarCh() {
+			if (varCh) return;
+			varCh = new Chart(document.getElementById('varC'), {
+				type: 'bar',
+				data: {
+					labels: Array.from({ length: 11 }, (_, i) => 'PC' + (i + 1)), datasets: [
+						{ type: 'bar', label: 'Indiv %', data: EVI, backgroundColor: C.rua, borderColor: C.ru, borderWidth: 1, yAxisID: 'y' },
+						{ type: 'line', label: 'Cumul %', data: EVC, borderColor: C.tl, fill: false, tension: .3, pointRadius: 4, yAxisID: 'y2', borderWidth: 2 }]
+				},
+				options: {
+					responsive: true, maintainAspectRatio: true,
+					scales: { y: { title: { display: true, text: 'Individual %' } }, y2: { position: 'right', min: 0, max: 108, title: { display: true, text: 'Cumulative %' }, grid: { drawOnChartArea: false } } },
+					plugins: { legend: { labels: { boxWidth: 8 } } }
+				}
+			});
+		}
+
+		const slm = document.getElementById('slm');
+		slm.addEventListener('input', () => { const m = +slm.value; document.getElementById('slmv').textContent = m; buildPcaMs(m); buildPcrCh(m) });
+
+		const slvr = document.getElementById('slvr');
+		slvr.addEventListener('input', () => {
+			const p = +slvr.value; document.getElementById('slvrv').textContent = p + '%';
+			const n = EVC.findIndex(v => v >= p) + 1;
+			document.getElementById('var-ans').textContent = `→ ${n} PC${n > 1 ? 's' : ''} reach ≥${p}% (cumulative = ${EVC[n - 1].toFixed(2)}%)`;
+		});
+
+		buildPcaMs(7); buildPcrCh(7); buildVarCh();
+		document.getElementById('var-ans').textContent = '→ 9 PCs reach ≥95% (cumulative = 97.81%)';
+
+		// Heatmap
+		(() => {
+			const pc = ['PC1\n(28.2%)', 'PC2\n(17.5%)', 'PC3\n(14.1%)', 'PC4\n(11.0%)'];
+			function hc(v) { return v > 0 ? `rgba(184,50,50,${(.12 + Math.abs(v) * .78).toFixed(2)})` : `rgba(10,110,114,${(.12 + Math.abs(v) * .78).toFixed(2)})` }
+			let h = `<div style="display:grid;grid-template-columns:130px repeat(4,1fr);gap:3px;margin-bottom:5px">
+    <div style="font-family:var(--mono);font-size:.6rem;color:#9ca3af">Feature</div>
+    ${pc.map(p => `<div style="font-family:var(--mono);font-size:.6rem;color:#9ca3af;text-align:center;line-height:1.3">${p.replace('\n', '<br>')}</div>`).join('')}
+  </div>`;
+			FEATS.forEach((f, i) => {
+				h += `<div style="display:grid;grid-template-columns:130px repeat(4,1fr);gap:3px;margin-bottom:3px">
+      <div style="font-family:var(--mono);font-size:.65rem;color:#4b5563;display:flex;align-items:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:.4rem">${f}</div>`;
+				LOADS[i].forEach(v => {
+					const bg = hc(v); const dark = Math.abs(v) > .35;
+					h += `<div title="${f}: ${v.toFixed(4)}" style="height:27px;border-radius:4px;background:${bg};display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:.62rem;font-weight:600;color:${dark ? '#fff' : var_ink};cursor:default">${v.toFixed(2)}</div>`;
+				});
+				h += '</div>';
+			});
+			document.getElementById('heatmap').innerHTML = h;
+		})();
+
+		// ─── 5. FINAL COMPARISON ───────────────────────────────────────────────────
+		const MCOLS = [C.gya, C.rua, C.ama, C.tla, C.pla];
+		const MBCOLS = [C.gy, C.ru, C.am, C.tl, C.pl];
+		let mVis = MNAMES.map(() => true), cmpCh = null, r2Ch = null;
+
+		function buildCmpCharts() {
+			const vi = mVis.map((v, i) => v ? i : -1).filter(i => i >= 0);
+			const lbl = vi.map(i => MNAMES[i]);
+			const mse = vi.map(i => TMSE[i]);
+			const tr = vi.map(i => TRR2[i]);
+			const te = vi.map(i => TR2[i]);
+			const cs = vi.map(i => MCOLS[i]);
+			const cb = vi.map(i => MBCOLS[i]);
+			if (cmpCh) { cmpCh.data.labels = lbl; cmpCh.data.datasets[0].data = mse; cmpCh.data.datasets[0].backgroundColor = cs; cmpCh.data.datasets[0].borderColor = cb; cmpCh.update('none') }
+			else cmpCh = new Chart(document.getElementById('cmpC'), {
+				type: 'bar',
+				data: { labels: lbl, datasets: [{ label: 'Test MSE', data: mse, backgroundColor: cs, borderColor: cb, borderWidth: 1.5, borderRadius: 4 }] },
+				options: {
+					responsive: true, maintainAspectRatio: true, plugins: { legend: { display: false } },
+					scales: { x: {}, y: { title: { display: true, text: 'Test MSE' }, min: .409, max: .415 } }
+				}
+			});
+			if (r2Ch) { r2Ch.data.labels = lbl; r2Ch.data.datasets[0].data = tr; r2Ch.data.datasets[1].data = te; r2Ch.update('none') }
+			else r2Ch = new Chart(document.getElementById('r2C'), {
+				type: 'bar',
+				data: {
+					labels: lbl, datasets: [
+						{ label: 'Train R²', data: tr, backgroundColor: vi.map(i => MBCOLS[i] + '33'), borderColor: cb, borderWidth: 1.5, borderRadius: 4 },
+						{ label: 'Test R²', data: te, backgroundColor: cs, borderColor: cb, borderWidth: 1.5, borderRadius: 4 }]
+				},
+				options: {
+					responsive: true, maintainAspectRatio: true,
+					scales: { y: { title: { display: true, text: 'R²' }, min: .34, max: .375 } },
+					plugins: { legend: { labels: { boxWidth: 8 } } }
+				}
+			});
+			buildCmpTbl(vi);
+		}
+		function buildCmpTbl(vi) {
+			let h = `<div style="overflow-x:auto"><table class="tb2"><thead><tr><th>Model</th><th>Test MSE</th><th>Test R²</th><th>Train R²</th><th>Overfit Gap</th><th>vs OLS</th></tr></thead><tbody>`;
+			vi.forEach(i => {
+				const gap = (TRR2[i] - TR2[i]).toFixed(4);
+				const vsOls = ((TMSE[i] - TMSE[0]) / TMSE[0] * 100).toFixed(3);
+				const isMin = TMSE[i] === Math.min(...vi.map(j => TMSE[j]));
+				h += `<tr><td style="color:${MBCOLS[i]};font-weight:600">${MNAMES[i]}</td>
+      <td class="${isMin ? 'op' : ''}">${TMSE[i].toFixed(6)}${isMin ? ' ★' : ''}</td>
+      <td>${TR2[i].toFixed(4)}</td><td>${TRR2[i].toFixed(4)}</td>
+      <td style="color:${parseFloat(gap) > .012 ? C.ru : C.tl}">${gap}</td>
+      <td style="color:${i === 0 ? C.gy : parseFloat(vsOls) > 0 ? C.ru : C.tl}">${i === 0 ? '—' : (parseFloat(vsOls) > 0 ? '+' : '') + vsOls + '%'}</td></tr>`;
+			});
+			document.getElementById('cmp-tbl').innerHTML = h + '</tbody></table></div>';
+		}
+		document.querySelectorAll('[data-mi]').forEach(b => { b.addEventListener('click', () => { const i = +b.dataset.mi; mVis[i] = !mVis[i]; b.classList.toggle('on', mVis[i]); buildCmpCharts() }) });
+		buildCmpCharts();
+
+		// Fix CSS variable reference in heatmap
+		const var_ink = 'var(--ink)';
+	</script>
+</body>
+
+</html>
